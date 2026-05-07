@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bank tech discovery agent</title>
+<style>
+:root {
+  --ink: #1a1a1a;
+  --muted: #777;
+  --line: #e5e5e0;
+  --bg: #fafaf7;
+  --accent: #0F6E56;
+  --accent-bg: #E1F5EE;
+  --warn: #854F0B;
+  --danger: #A32D2D;
+  --info-bg: #E6F1FB;
+  --info: #185FA5;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Iowan Old Style', 'Charter', 'Georgia', serif;
+  color: var(--ink);
+  background: var(--bg);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+.wrap { max-width: 880px; margin: 0 auto; padding: 60px 32px 80px; }
+
+header { border-bottom: 2px solid var(--ink); padding-bottom: 28px; margin-bottom: 40px; }
+.eyebrow { font-family: 'Helvetica Neue', -apple-system, sans-serif; font-size: 11px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+h1 { font-size: 42px; font-weight: 500; line-height: 1.1; letter-spacing: -0.5px; margin-bottom: 10px; }
+.tagline { font-size: 16px; color: var(--muted); max-width: 560px; }
+
+.search-box { display: flex; gap: 10px; margin-bottom: 32px; }
+.search-box input {
+  flex: 1; padding: 14px 18px; border: 1px solid var(--line); border-radius: 4px;
+  font-family: 'Iowan Old Style', Georgia, serif; font-size: 16px; background: white;
+  color: var(--ink); outline: none; transition: border-color 0.15s;
+}
+.search-box input:focus { border-color: var(--accent); }
+.search-box button {
+  padding: 14px 24px; border: none; background: var(--ink); color: white;
+  font-family: 'Helvetica Neue', sans-serif; font-size: 13px; letter-spacing: 1px;
+  text-transform: uppercase; cursor: pointer; border-radius: 4px; transition: background 0.15s;
+}
+.search-box button:hover { background: var(--accent); }
+.search-box button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.suggestions { font-family: 'Helvetica Neue', sans-serif; font-size: 12px; color: var(--muted); margin-bottom: 24px; }
+.suggestions a { color: var(--accent); text-decoration: none; cursor: pointer; margin-right: 12px; }
+.suggestions a:hover { text-decoration: underline; }
+
+.steps { display: flex; gap: 0; margin-bottom: 28px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; background: white; }
+.step {
+  flex: 1; padding: 12px 14px; font-family: 'Helvetica Neue', sans-serif; font-size: 11px;
+  letter-spacing: 1px; text-transform: uppercase; color: var(--muted); border-right: 1px solid var(--line);
+  display: flex; align-items: center; gap: 8px; transition: all 0.3s;
+}
+.step:last-child { border-right: none; }
+.step.active { color: var(--info); background: var(--info-bg); }
+.step.done { color: var(--accent); background: var(--accent-bg); }
+.step .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+.log {
+  font-family: 'SF Mono', Menlo, monospace; font-size: 12px; background: #1a1a1a; color: #a8e6c8;
+  padding: 14px 18px; border-radius: 4px; margin-bottom: 24px; max-height: 140px;
+  overflow-y: auto; line-height: 1.7;
+}
+.log .err { color: #ff8a80; }
+.log .info { color: #82b1ff; }
+
+h2 { font-family: 'Helvetica Neue', sans-serif; font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin: 40px 0 16px; }
+
+.bank-title { font-size: 28px; font-weight: 500; margin-bottom: 4px; }
+.bank-meta { font-size: 14px; color: var(--muted); margin-bottom: 24px; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.cell { background: white; border: 1px solid var(--line); padding: 14px 16px; border-radius: 4px; }
+.cell-label { font-family: 'Helvetica Neue', sans-serif; font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.cell-val { font-size: 14px; line-height: 1.5; }
+
+.score-box { background: var(--accent-bg); border-left: 4px solid var(--accent); padding: 24px 28px; margin: 28px 0; border-radius: 0 4px 4px 0; }
+.score-label { font-family: 'Helvetica Neue', sans-serif; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.score-num { font-size: 56px; font-weight: 500; color: var(--accent); line-height: 1; }
+.score-num small { font-size: 24px; color: var(--muted); font-weight: 400; }
+.score-rationale { margin-top: 14px; font-size: 15px; line-height: 1.6; }
+.score-meta { margin-top: 12px; font-size: 14px; }
+.score-meta strong { font-family: 'Helvetica Neue', sans-serif; font-size: 12px; letter-spacing: 0.5px; }
+
+.gap, .layer { background: white; border: 1px solid var(--line); padding: 14px 18px; margin-bottom: 10px; border-radius: 4px; }
+.gap-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 10px; }
+.gap-name { font-weight: 500; font-size: 16px; }
+.sev { font-family: 'Helvetica Neue', sans-serif; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: white; padding: 3px 9px; border-radius: 3px; flex-shrink: 0; }
+.sev-High { background: var(--danger); }
+.sev-Medium { background: var(--warn); }
+.sev-Low { background: var(--muted); }
+.gap p { font-size: 14px; }
+.impact { font-style: italic; color: var(--muted); margin-top: 4px; font-size: 13px !important; }
+
+.layer h4 { font-family: 'Helvetica Neue', sans-serif; font-size: 13px; font-weight: 500; color: var(--accent); letter-spacing: 0.5px; margin-bottom: 6px; text-transform: uppercase; }
+.layer p { font-size: 14px; }
+.replaces { font-size: 12px; color: var(--muted); margin-top: 4px; font-style: italic; }
+
+ul.arrowed { list-style: none; padding: 0; }
+ul.arrowed li { padding: 10px 0 10px 28px; border-bottom: 1px solid var(--line); position: relative; font-size: 14px; }
+ul.arrowed li:last-child { border-bottom: none; }
+ul.arrowed li:before { content: "→"; position: absolute; left: 0; color: var(--accent); font-weight: 500; font-size: 16px; }
+
+.actions { display: flex; gap: 10px; margin-top: 32px; flex-wrap: wrap; }
+.actions a, .actions button {
+  display: inline-block; padding: 10px 18px; background: white; border: 1px solid var(--line);
+  color: var(--ink); text-decoration: none; font-family: 'Helvetica Neue', sans-serif;
+  font-size: 13px; border-radius: 4px; cursor: pointer; transition: all 0.15s;
+}
+.actions a:hover, .actions button:hover { border-color: var(--accent); color: var(--accent); }
+
+.hidden { display: none; }
+.fade-in { animation: fadeIn 0.4s ease-out; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+.recent-reports { margin-top: 60px; padding-top: 32px; border-top: 1px solid var(--line); }
+.recent-reports h3 { font-family: 'Helvetica Neue', sans-serif; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+.recent-reports a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; font-size: 13px; border-bottom: 1px solid var(--line); font-family: 'Helvetica Neue', sans-serif; }
+.recent-reports a:hover { background: white; color: var(--accent); }
+
+footer { margin-top: 80px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); font-family: 'Helvetica Neue', sans-serif; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Matera intelligence</div>
+    <h1>Bank tech discovery agent</h1>
+    <p class="tagline">Research a bank's technology stack and generate a tailored Matera distributed-ledger architecture proposal.</p>
+  </header>
+
+  <div class="search-box">
+    <input type="text" id="bankInput" placeholder="Enter a bank name, e.g. TD Bank, CIBC, Wells Fargo, Itaú..." />
+    <button id="runBtn" onclick="runAgent()">Analyze</button>
+  </div>
+
+  <div class="suggestions">
+    Try:
+    <a onclick="quickRun('TD Bank')">TD Bank</a>
+    <a onclick="quickRun('CIBC')">CIBC</a>
+    <a onclick="quickRun('RBC')">RBC</a>
+    <a onclick="quickRun('Wells Fargo')">Wells Fargo</a>
+  </div>
+
+  <div id="steps" class="steps hidden">
+    <div class="step" id="s1"><span class="dot"></span>Research</div>
+    <div class="step" id="s2"><span class="dot"></span>Stack mapping</div>
+    <div class="step" id="s3"><span class="dot"></span>Gap analysis</div>
+    <div class="step" id="s4"><span class="dot"></span>Matera proposal</div>
+  </div>
+
+  <div id="log" class="log hidden"></div>
+
+  <div id="results"></div>
+
+  <div id="recentReports" class="recent-reports hidden">
+    <h3>Recent reports</h3>
+    <div id="reportsList"></div>
+  </div>
+
+  <footer>
+    Bank Tech Discovery Agent · Generates research artifacts based on public information · Verify all stack claims directly with the bank before pitching.
+  </footer>
+</div>
+
+<script>
+const steps = ['s1','s2','s3','s4'];
+
+function setStep(idx) {
+  steps.forEach((s, i) => {
+    const el = document.getElementById(s);
+    el.className = 'step';
+    if (i < idx) el.className = 'step done';
+    else if (i === idx) el.className = 'step active';
+  });
+}
+
+function logMsg(msg, cls = '') {
+  const log = document.getElementById('log');
+  const line = document.createElement('div');
+  line.className = cls;
+  line.textContent = '› ' + msg;
+  log.appendChild(line);
+  log.scrollTop = log.scrollHeight;
+}
+
+function clearOutput() {
+  document.getElementById('log').innerHTML = '';
+  document.getElementById('results').innerHTML = '';
+  document.getElementById('steps').classList.remove('hidden');
+  document.getElementById('log').classList.remove('hidden');
+}
+
+function joinList(arr, fallback = 'Unknown') {
+  if (!arr) return fallback;
+  if (Array.isArray(arr)) return arr.length ? arr.join(', ') : fallback;
+  return String(arr);
+}
+
+function renderStack(stack) {
+  const grid = `
+    <h2>Technology stack</h2>
+    <div class="bank-title">${stack.bank_name || ''}</div>
+    <div class="bank-meta">${stack.hq || ''} · ${stack.tier || ''} · ${stack.assets_usd || ''}</div>
+    <div class="grid">
+      ${[
+        ['Core banking', joinList(stack.core_banking)],
+        ['Payment rails', joinList(stack.payment_rails)],
+        ['Middleware', joinList(stack.middleware_integration)],
+        ['Data streaming', joinList(stack.data_streaming, 'None known')],
+        ['Cloud', joinList(stack.cloud)],
+        ['Mainframe', stack.mainframe ? 'Yes' : 'Not confirmed'],
+        ['Rewards / loyalty', joinList(stack.rewards_loyalty, 'None known')],
+        ['Modernization context', stack.known_modernization || 'No public info']
+      ].map(([l, v]) => `<div class="cell"><div class="cell-label">${l}</div><div class="cell-val">${v}</div></div>`).join('')}
+    </div>
+  `;
+  appendSection('stack', grid);
+}
+
+function renderGaps(data) {
+  const gaps = data.gaps || [];
+  const html = `
+    <h2>Architectural gaps</h2>
+    ${gaps.map(g => `
+      <div class="gap fade-in">
+        <div class="gap-head">
+          <span class="gap-name">${g.gap || ''}</span>
+          <span class="sev sev-${g.severity || 'Low'}">${g.severity || ''}</span>
+        </div>
+        <p>${g.description || ''}</p>
+        ${g.estimated_impact ? `<p class="impact">Impact: ${g.estimated_impact}</p>` : ''}
+      </div>
+    `).join('')}
+  `;
+  appendSection('gaps', html);
+}
+
+function renderProposal(p) {
+  const layers = (p.layers || []).map(l => `
+    <div class="layer fade-in">
+      <h4>${l.layer || ''}</h4>
+      <p>${l.proposal || ''}</p>
+      <p class="replaces">Replaces / complements: ${l.replaces || ''}</p>
+    </div>
+  `).join('');
+
+  const list = (items) => (items || []).map(i => `<li>${i}</li>`).join('');
+
+  const html = `
+    <div class="score-box fade-in">
+      <div class="score-label">Matera fit score</div>
+      <div class="score-num">${p.fit_score || 0}<small>/100</small></div>
+      <p class="score-rationale">${p.fit_rationale || ''}</p>
+      <p class="score-meta"><strong>ENTRY POINT:</strong> ${p.entry_point || ''}</p>
+      <p class="score-meta"><strong>SUGGESTED PARTNER:</strong> ${p.suggested_partner || ''}</p>
+    </div>
+    <h2>Proposed architecture layers</h2>
+    ${layers}
+    <h2>Quick wins (first 6 months)</h2>
+    <ul class="arrowed">${list(p.quick_wins)}</ul>
+    <h2>Integration risks</h2>
+    <ul class="arrowed">${list(p.risks)}</ul>
+    <h2>Executive talking points</h2>
+    <ul class="arrowed">${list(p.talking_points)}</ul>
+  `;
+  appendSection('proposal', html);
+}
+
+function appendSection(id, html) {
+  const results = document.getElementById('results');
+  const old = document.getElementById('sec-' + id);
+  if (old) old.remove();
+  const div = document.createElement('div');
+  div.id = 'sec-' + id;
+  div.className = 'fade-in';
+  div.innerHTML = html;
+  results.appendChild(div);
+}
+
+function appendActions(reportPath) {
+  const div = document.createElement('div');
+  div.className = 'actions fade-in';
+  div.innerHTML = `
+    <a href="/reports/${reportPath}" target="_blank">Open full report ↗</a>
+    <a href="/reports/${reportPath}" download>Download HTML</a>
+    <button onclick="window.print()">Print / Save as PDF</button>
+  `;
+  document.getElementById('results').appendChild(div);
+}
+
+function quickRun(name) {
+  document.getElementById('bankInput').value = name;
+  runAgent();
+}
+
+async function runAgent() {
+  const bank = document.getElementById('bankInput').value.trim();
+  if (!bank) return;
+
+  const btn = document.getElementById('runBtn');
+  btn.disabled = true;
+  btn.textContent = 'Analyzing...';
+
+  clearOutput();
+  setStep(0);
+  logMsg('Connecting to agent...', 'info');
+
+  const evt = new EventSource(`/analyze?bank=${encodeURIComponent(bank)}`);
+
+  evt.addEventListener('step', (e) => {
+    const d = JSON.parse(e.data);
+    setStep(d.step - 1);
+    logMsg(d.message, 'info');
+  });
+
+  evt.addEventListener('stack', (e) => {
+    const stack = JSON.parse(e.data);
+    logMsg('Stack profile retrieved');
+    renderStack(stack);
+  });
+
+  evt.addEventListener('gaps', (e) => {
+    const d = JSON.parse(e.data);
+    logMsg(`Identified ${d.gaps.length} architectural gaps`);
+    renderGaps(d);
+  });
+
+  evt.addEventListener('proposal', (e) => {
+    const p = JSON.parse(e.data);
+    logMsg(`Proposal generated · fit score ${p.fit_score}/100`);
+    renderProposal(p);
+  });
+
+  evt.addEventListener('done', (e) => {
+    const d = JSON.parse(e.data);
+    logMsg(`Report saved to reports/${d.report_path}`);
+    setStep(4);
+    appendActions(d.report_path);
+    evt.close();
+    btn.disabled = false;
+    btn.textContent = 'Analyze';
+    loadReports();
+  });
+
+  evt.addEventListener('error', (e) => {
+    let msg = 'Connection error';
+    try { msg = JSON.parse(e.data).message; } catch (_) {}
+    logMsg(msg, 'err');
+    evt.close();
+    btn.disabled = false;
+    btn.textContent = 'Analyze';
+  });
+}
+
+async function loadReports() {
+  try {
+    const res = await fetch('/reports');
+    const data = await res.json();
+    if (!data.reports.length) return;
+    const recent = document.getElementById('recentReports');
+    recent.classList.remove('hidden');
+    document.getElementById('reportsList').innerHTML = data.reports.slice(0, 8).map(
+      r => `<a href="/reports/${r}" target="_blank">${r.replace('.html', '').replace(/_/g, ' ')}</a>`
+    ).join('');
+  } catch (_) {}
+}
+
+document.getElementById('bankInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') runAgent();
+});
+
+loadReports();
+</script>
+</body>
+</html>
