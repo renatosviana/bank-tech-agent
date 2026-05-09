@@ -13,7 +13,7 @@ Given a bank name, the agent runs four sequential AI steps and streams progress 
 1. **Research** — profiles the bank's known core banking system, payment rails, middleware, cloud, mainframe footprint, and rewards platforms based on public information.
 2. **Stack mapping** — visualizes the technology layers in a clean grid.
 3. **Gap analysis** — identifies 3–5 specific architectural pain points where a distributed ledger + EDA would add value, with severity and impact estimates.
-4. **Matera proposal** — generates a fit score (0–100), entry-point recommendation, suggested implementation partner, layered architecture proposal, quick wins, integration risks, and exec talking points.
+4. **Matera proposal** — generates exploratory fit analysis, possible entry points, integration considerations, architecture ideas, and executive discussion points.
 
 Each analysis auto-saves an HTML report to `reports/` for use as a leave-behind after meetings.
 
@@ -88,7 +88,7 @@ The three system prompts live in `main.py`:
 
 - `RESEARCH_PROMPT` — controls the bank profiling output schema
 - `GAP_PROMPT` — controls how gaps are identified
-- `PROPOSAL_PROMPT` — encodes Matera's product context (90M accounts, 7B Pix/year, $2K Azure 12K TPS, ANSI QR code, Kyndryl partnership, etc.)
+- `PROPOSAL_PROMPT` — includes configurable context about publicly available Matera capabilities, partnerships, and architecture positioning.
 
 Edit these to refine the agent's voice, add new dimensions to track, or tune for a different vendor's architecture.
 
