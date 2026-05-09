@@ -1,6 +1,6 @@
 # Bank Tech Discovery Agent
 
-An AI-powered research agent that profiles a bank's technology stack and generates a tailored architecture proposal for [Matera's](https://matera.com) distributed ledger + event-driven architecture.
+An AI-assisted research workflow that analyzes public signals about a bank’s technology landscape and generates exploratory architecture proposals for distributed ledger and event-driven modernization.
 
 Built with Anthropic Claude, FastAPI, and Server-Sent Events for live streaming progress.
 
