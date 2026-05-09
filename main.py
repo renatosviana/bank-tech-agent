@@ -147,7 +147,7 @@ def safe_json(raw: str, fallback: Any) -> Any:
     cleaned = raw.replace("```json", "").replace("```", "").strip()
     try:
         return json.loads(cleaned)
-    except json.JSONDecodeError:
+    except json.JSONDecodeError as e:
         # Try to extract first JSON object/array
         for opener, closer in [("{", "}"), ("[", "]")]:
             start = cleaned.find(opener)
@@ -157,6 +157,8 @@ def safe_json(raw: str, fallback: Any) -> Any:
                     return json.loads(cleaned[start : end + 1])
                 except json.JSONDecodeError:
                     continue
+        console.print(f"[red]JSON parse failed:[/red] {e}")
+        console.print(f"[dim]Raw output (first 500 chars):[/dim] {cleaned[:500]}")
         return fallback
 
 
@@ -174,7 +176,7 @@ async def analyze_gaps(stack: dict) -> list[dict]:
 
 async def generate_proposal(stack: dict, gaps: list[dict]) -> dict:
     console.print("[cyan]›[/cyan] Generating Matera architecture proposal...")
-    raw = await call_claude(PROPOSAL_PROMPT, json.dumps({"stack": stack, "gaps": gaps}))
+    raw = await call_claude(PROPOSAL_PROMPT, json.dumps({"stack": stack, "gaps": gaps}),max_tokens=3000)
     return safe_json(raw, {})
 
 
